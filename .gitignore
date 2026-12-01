@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build-test/
+coverage/
+*.db
+*.db-wal
+*.db-shm
+.cron-agents/
+.env
+.env.*
+*.log

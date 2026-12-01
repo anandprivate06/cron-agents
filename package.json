@@ -1,0 +1,74 @@
+{
+  "name": "cron-agents",
+  "version": "0.1.0",
+  "description": "Self-hosted scheduler for small AI jobs: YAML pipelines of HTTP, LLM, extract, condition and notify steps, with SQLite run history and a tiny web UI.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Anand Mishra",
+  "keywords": [
+    "cron",
+    "scheduler",
+    "llm",
+    "ai",
+    "automation",
+    "agents",
+    "self-hosted",
+    "yaml"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "cron-agents": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "recipes",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "node scripts/run-tests.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.11.1",
+    "croner": "^11.0.1",
+    "jsonpath-plus": "^10.4.0",
+    "node-html-parser": "^9.0.7",
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "nodemailer": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "nodemailer": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.19.43",
+    "@types/nodemailer": "^8.0.2",
+    "eslint": "^9.39.5",
+    "nodemailer": "^10.6.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

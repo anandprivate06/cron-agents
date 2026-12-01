@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
-import { basename, isAbsolute, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderString } from "../template.js";
 import type { ShellStep } from "../types.js";
 import { StepError, type StepExecutor } from "./context.js";
@@ -10,7 +11,8 @@ import { StepError, type StepExecutor } from "./context.js";
  * anything its arguments let it do. Disabled unless `shell.enabled: true`.
  */
 export function isCommandAllowed(command: string, allow: string[]): boolean {
-  return allow.some((a) => a === command || (!isAbsolute(command) && !command.includes("/") && basename(a) === command && !isAbsolute(a)));
+  // Exact match only: "df" allows `df` resolved via PATH, "/usr/bin/df" allows only that path.
+  return allow.includes(command);
 }
 
 export const runShell: StepExecutor<ShellStep> = async (step, ctx) => {
@@ -23,6 +25,7 @@ export const runShell: StepExecutor<ShellStep> = async (step, ctx) => {
   }
   const args = step.args.map((a) => renderString(a, ctx.scope));
   const cwd = step.cwd ? resolve(ctx.config.baseDir, step.cwd) : ctx.config.baseDir;
+  if (!existsSync(cwd)) throw new StepError(`shell: working directory does not exist: ${cwd}`);
   ctx.log("info", `exec ${step.command} (${args.length} args)`);
   const started = Date.now();
   return await new Promise((resolvePromise, reject) => {

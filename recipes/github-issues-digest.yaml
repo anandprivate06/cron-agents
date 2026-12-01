@@ -1,0 +1,67 @@
+# GitHub issues daily digest
+# Lists issues opened or updated in the last 24 hours in a repository and asks
+# an LLM to triage them into a short digest.
+#
+# Try it offline:  cron-agents run recipes/github-issues-digest.yaml --mock-llm
+# GITHUB_TOKEN is optional (public repos work without it, with lower rate limits).
+name: github-issues-digest
+description: Daily triage digest of new and updated GitHub issues
+schedule:
+  cron: "0 9 * * *"
+  timezone: America/New_York
+timeout: 2m
+retries: 2
+concurrency: skip
+vars:
+  repo: nodejs/node
+steps:
+  - id: issues
+    type: http
+    url: "https://api.github.com/repos/{{ vars.repo }}/issues"
+    query:
+      state: open
+      sort: updated
+      per_page: 50
+      since: "{{ date(now() - 86400000) }}"
+    headers:
+      accept: application/vnd.github+json
+      x-github-api-version: "2022-11-28"
+      # Dropped automatically when the token is not set.
+      authorization: "{{ env.GITHUB_TOKEN ? 'Bearer ' + env.GITHUB_TOKEN : '' }}"
+
+  - id: real_issues
+    type: extract
+    from: steps.issues.json
+    # The issues API also returns pull requests; keep only issues.
+    jsonpath: "$[?(!@.pull_request)]"
+    all: true
+
+  - id: any
+    type: condition
+    if: len(steps.real_issues.value) > 0
+    message: no new or updated issues in the last 24h
+
+  - id: digest
+    type: llm
+    provider: openai
+    model: gpt-4o-mini
+    maxTokens: 700
+    system: You are a maintainer triaging issues. Be factual; do not invent details.
+    prompt: |
+      Repository: {{ vars.repo }}
+      Issues opened or updated in the last 24 hours, as JSON
+      (number, title, labels, comment count):
+      {{ json(pluck(steps.real_issues.value, "number")) }}
+      {{ json(pluck(steps.real_issues.value, "title")) }}
+      {{ json(pluck(steps.real_issues.value, "labels")) }}
+      {{ json(pluck(steps.real_issues.value, "comments")) }}
+
+      The four arrays above are aligned by index. Group the issues into:
+      likely bugs, feature requests, questions/other. Flag anything that
+      looks urgent. Max 12 lines, each starting with the issue number.
+
+  - id: send
+    type: notify
+    channel: stdout           # or slack with url: "{{ env.SLACK_WEBHOOK_URL }}"
+    title: "{{ vars.repo }}: {{ len(steps.real_issues.value) }} issues in the last 24h"
+    message: "{{ steps.digest.text }}"

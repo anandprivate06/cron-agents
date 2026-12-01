@@ -1,0 +1,61 @@
+# Website change watcher
+# Fetches a page every hour, extracts the part you care about with a CSS
+# selector, and when it differs from the last completed run asks an LLM to
+# describe what changed, then notifies you.
+#
+# Try it offline:  cron-agents run recipes/website-change-watcher.yaml --mock-llm
+# The first run only records a baseline (there is nothing to compare yet).
+name: website-change-watcher
+description: Notify me when the main content of a page changes
+schedule:
+  cron: "0 * * * *"
+  timezone: UTC
+timeout: 2m
+retries:
+  attempts: 2
+  backoff: exponential
+  delay: 30s
+concurrency: skip
+vars:
+  url: https://example.com/
+  selector: body
+steps:
+  - id: page
+    type: http
+    url: "{{ vars.url }}"
+    maxBytes: 2000000
+
+  - id: content
+    type: extract
+    from: steps.page.body
+    selector: "{{ vars.selector }}"
+    required: true
+
+  - id: changed
+    type: condition
+    # Stop quietly on the first run and when nothing changed.
+    if: last.exists && hash(steps.content.value) != hash(last.steps.content.value)
+    message: "no change since the last run"
+
+  - id: summary
+    type: llm
+    provider: openai          # any provider from cron-agents.config.yaml; --mock-llm overrides
+    model: gpt-4o-mini        # set to a model your provider offers
+    maxTokens: 300
+    system: You describe website changes for a busy reader. Be concrete and brief.
+    prompt: |
+      The page {{ vars.url }} changed.
+
+      BEFORE (truncated):
+      {{ truncate(last.steps.content.value, 3000) }}
+
+      AFTER (truncated):
+      {{ truncate(steps.content.value, 3000) }}
+
+      In at most 5 bullet points, describe what changed.
+
+  - id: notify
+    type: notify
+    channel: stdout           # or slack / discord with url: "{{ env.SLACK_WEBHOOK_URL }}"
+    title: "Page changed: {{ vars.url }}"
+    message: "{{ steps.summary.text }}"

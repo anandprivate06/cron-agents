@@ -1,0 +1,51 @@
+# Uptime check with an LLM-written incident note
+# Probes a URL every 5 minutes. When it is down (network error, timeout or a
+# 5xx), an LLM drafts a short incident note for your status channel.
+#
+# Try it offline:  cron-agents run recipes/uptime-incident-note.yaml --mock-llm
+# Note: the check step uses continueOnError, so an unreachable host is
+# treated as "down" instead of failing the run.
+name: uptime-incident-note
+description: Uptime probe that drafts an incident note when the site is down
+schedule:
+  every: 5m
+timeout: 1m
+concurrency: skip
+vars:
+  url: https://example.com/health
+  service: Example API
+steps:
+  - id: check
+    type: http
+    url: "{{ vars.url }}"
+    timeout: 10s
+    failOnStatus: false
+    continueOnError: true
+
+  - id: down
+    type: condition
+    if: exists(steps.check.error) || steps.check.status >= 500
+    message: "{{ vars.service }} is up (HTTP {{ steps.check.status }})"
+
+  - id: note
+    type: llm
+    provider: openai
+    model: gpt-4o-mini
+    maxTokens: 250
+    system: >-
+      You write calm, factual incident notes for a status page.
+      Never speculate about root causes you were not given.
+    prompt: |
+      Service: {{ vars.service }} ({{ vars.url }})
+      Detected at: {{ run.startedAt }}
+      Probe result: {{ exists(steps.check.error) ? "request failed: " + steps.check.error : "HTTP " + steps.check.status }}
+      Response excerpt: {{ truncate(steps.check.body, 300) }}
+      Previous probe: {{ last.exists ? "also failing" : "unknown" }}
+
+      Draft a 3-sentence incident note: what is affected, since when, and that we are investigating.
+
+  - id: page
+    type: notify
+    channel: stdout           # or webhook to your paging tool
+    title: "DOWN: {{ vars.service }}"
+    message: "{{ steps.note.text }}"

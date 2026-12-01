@@ -1,0 +1,63 @@
+# Price-drop alert
+# Checks a product page every 6 hours. If the price is below your threshold
+# (and lower than last time, so you are not pinged repeatedly), an LLM writes
+# a one-paragraph alert and you get notified.
+#
+# Try it offline:  cron-agents run recipes/price-drop-alert.yaml --mock-llm
+# Shops change their markup often: adjust `priceSelector` for your page.
+# Respect the shop's terms of service and robots.txt; keep the schedule polite.
+name: price-drop-alert
+description: Alert when a product price drops below a threshold
+schedule:
+  cron: "0 */6 * * *"
+  timezone: Asia/Kolkata
+timeout: 1m
+retries:
+  attempts: 3
+  backoff: exponential
+  delay: 1m
+  maxDelay: 10m
+concurrency: skip
+vars:
+  productUrl: https://example.com/product/123
+  priceSelector: "[itemprop=price]"
+  priceAttr: content          # "text" to read the element's text instead
+  threshold: 2500
+  currency: INR
+steps:
+  - id: page
+    type: http
+    url: "{{ vars.productUrl }}"
+
+  - id: price
+    type: extract
+    from: steps.page.body
+    selector: "{{ vars.priceSelector }}"
+    attr: "{{ vars.priceAttr }}"
+    required: true
+
+  - id: cheap_enough
+    type: condition
+    # number() strips currency symbols and separators: "₹2,299.00" -> 2299
+    if: >-
+      number(steps.price.value) < vars.threshold &&
+      (!last.exists || number(steps.price.value) < number(last.steps.price.value))
+    message: "price {{ steps.price.value }} is not a new low below {{ vars.threshold }}"
+
+  - id: alert
+    type: llm
+    provider: openai
+    model: gpt-4o-mini
+    maxTokens: 150
+    prompt: |
+      Write a two-sentence, friendly price alert.
+      Product page: {{ vars.productUrl }}
+      Current price: {{ number(steps.price.value) }} {{ vars.currency }}
+      My threshold: {{ vars.threshold }} {{ vars.currency }}
+      Previous price: {{ last.exists ? number(last.steps.price.value) + " " + vars.currency : "unknown" }}
+
+  - id: notify
+    type: notify
+    channel: stdout           # or discord with url: "{{ env.DISCORD_WEBHOOK_URL }}"
+    title: "Price drop: {{ number(steps.price.value) }} {{ vars.currency }}"
+    message: "{{ steps.alert.text }}\n{{ vars.productUrl }}"

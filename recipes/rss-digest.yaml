@@ -1,0 +1,60 @@
+# RSS -> summary digest
+# Every morning, fetch an RSS feed, pull out the latest item titles and
+# links, and have an LLM write a short digest.
+#
+# Try it offline:  cron-agents run recipes/rss-digest.yaml --mock-llm
+name: rss-digest
+description: Morning digest of an RSS feed
+schedule:
+  cron: "30 7 * * 1-5"       # 07:30 on weekdays
+  timezone: Europe/London
+timeout: 3m
+retries: 2
+concurrency: skip
+vars:
+  feedUrl: https://hnrss.org/frontpage
+  maxItems: 15
+steps:
+  - id: feed
+    type: http
+    url: "{{ vars.feedUrl }}"
+
+  - id: titles
+    type: extract
+    from: steps.feed.body
+    format: xml               # treat <link> as a normal element, unwrap CDATA
+    selector: item > title
+    all: true
+
+  - id: links
+    type: extract
+    from: steps.feed.body
+    format: xml
+    selector: item > link
+    all: true
+
+  - id: has_items
+    type: condition
+    if: len(steps.titles.value) > 0
+    message: feed had no items
+
+  - id: digest
+    type: llm
+    provider: anthropic
+    model: claude-haiku-4-5   # set to a model your provider offers
+    maxTokens: 600
+    system: You write crisp news digests. Group related items. No hype.
+    prompt: |
+      Latest item titles from {{ vars.feedUrl }}:
+      {{ join(slice(steps.titles.value, 0, vars.maxItems), "\n") }}
+
+      Links in the same order:
+      {{ join(slice(steps.links.value, 0, vars.maxItems), "\n") }}
+
+      Write a digest of at most 8 bullets, one line each, ending each bullet with its link.
+
+  - id: send
+    type: notify
+    channel: stdout           # or email (needs smtp config) / slack / discord
+    title: "Digest: {{ len(steps.titles.value) }} items ({{ slice(run.startedAt, 0, 10) }})"
+    message: "{{ steps.digest.text }}"

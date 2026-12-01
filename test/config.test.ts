@@ -145,3 +145,13 @@ shell: { enabled: true, allow: [df] }
     assert.deepEqual(c.shell, { enabled: true, allow: ["df"] });
   });
 });
+
+describe("example config", () => {
+  it("cron-agents.config.example.yaml parses with defaults", () => {
+    const c = loadConfig({ configPath: "cron-agents.config.example.yaml", env: {} });
+    assert.equal(c.web.host, "127.0.0.1");
+    assert.equal(c.shell.enabled, false);
+    assert.equal(c.llm.providers.local?.apiKeyEnv, null);
+    assert.deepEqual(c.llm.pricing, []);
+  });
+});

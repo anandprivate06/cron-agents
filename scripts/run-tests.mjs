@@ -22,7 +22,7 @@ const walk = (dir) => {
 };
 walk("build-test/test");
 files.sort();
-const res = spawnSync(process.execPath, ["--test", ...process.argv.slice(2), ...files], {
+const res = spawnSync(process.execPath, ["--test", "--test-reporter=spec", ...process.argv.slice(2), ...files], {
   stdio: "inherit",
   env: { ...process.env, TZ: "UTC" },
 });

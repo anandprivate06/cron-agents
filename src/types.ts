@@ -141,6 +141,8 @@ export interface AppConfig {
     host: string;
     port: number;
     auth?: { username: string; passwordEnv: string };
+    /** Extra Host header values accepted (e.g. "cron.example.internal" behind a reverse proxy). */
+    allowedHosts: string[];
   };
   shell: { enabled: boolean; allow: string[] };
   smtp?: {

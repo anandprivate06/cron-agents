@@ -127,6 +127,11 @@ export function buildConfig(raw: Obj, baseDir: string, env: NodeJS.ProcessEnv = 
       issues.push("web.auth: needs `username` and `passwordEnv` (the name of an env var holding the password)");
     } else auth = { username: webRaw.auth.username, passwordEnv: webRaw.auth.passwordEnv };
   }
+  const allowedHosts: string[] = [];
+  if (webRaw.allowedHosts !== undefined) {
+    if (!Array.isArray(webRaw.allowedHosts)) issues.push("web.allowedHosts: must be a list of host names");
+    else allowedHosts.push(...webRaw.allowedHosts.map((h) => String(h).toLowerCase()));
+  }
   const port = webRaw.port === undefined ? 8787 : Number(webRaw.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) issues.push("web.port: must be an integer 0-65535");
 
@@ -165,7 +170,7 @@ export function buildConfig(raw: Obj, baseDir: string, env: NodeJS.ProcessEnv = 
     dbPath: overrides?.dbPath ? resolve(overrides.dbPath) : typeof raw.dbPath === "string" ? rel(raw.dbPath) : join(dataDir, "history.db"),
     timezone,
     llm: { defaultProvider, ...(forceProvider ? { forceProvider } : {}), providers, pricing },
-    web: { host: typeof webRaw.host === "string" ? webRaw.host : "127.0.0.1", port, ...(auth ? { auth } : {}) },
+    web: { host: typeof webRaw.host === "string" ? webRaw.host : "127.0.0.1", port, allowedHosts, ...(auth ? { auth } : {}) },
     shell,
     ...(smtp ? { smtp } : {}),
     history: { keep },

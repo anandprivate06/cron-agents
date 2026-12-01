@@ -9,7 +9,7 @@ import { describeSchedule, nextRun } from "./schedule.js";
 import { Scheduler } from "./scheduler.js";
 import { RunStore } from "./store.js";
 import type { AppConfig, JobDefinition, LogEntry, RunRecord } from "./types.js";
-import { createWebServer, isLoopback, listen } from "./web/server.js";
+import { createWebServer, listen } from "./web/server.js";
 
 const HELP = `cron-agents - self-hosted scheduler for small AI jobs
 
@@ -241,9 +241,8 @@ async function main(argv: string[]): Promise<number> {
       if (!values["no-web"]) {
         const host = values.host ?? config.web.host;
         const port = values.port ? Number(values.port) : config.web.port;
-        if (!isLoopback(host) && !config.web.auth) console.error(c(33, `warning: web UI bound to ${host} without web.auth; anyone who can reach it can trigger jobs`));
-        const loadErrors = errors;
-        server = createWebServer({ scheduler, store, config, loadErrors });
+        // createWebServer refuses non-loopback binds without web.auth.
+        server = createWebServer({ scheduler, store, config, loadErrors: errors, host });
         const addr = await listen(server, host, port);
         console.error(`web UI: http://${addr.host.includes(":") ? `[${addr.host}]` : addr.host}:${addr.port}/`);
       }

@@ -5,6 +5,14 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "Anand Mishra",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anandprivate06/cron-agents.git"
+  },
+  "homepage": "https://github.com/anandprivate06/cron-agents#readme",
+  "bugs": {
+    "url": "https://github.com/anandprivate06/cron-agents/issues"
+  },
   "keywords": [
     "cron",
     "scheduler",
@@ -32,7 +40,9 @@
   },
   "files": [
     "dist",
+    "!dist/**/*.map",
     "recipes",
+    "cron-agents.config.example.yaml",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",

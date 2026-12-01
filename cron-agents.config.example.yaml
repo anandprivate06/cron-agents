@@ -1,0 +1,64 @@
+# Copy to cron-agents.config.yaml and edit. Every key is optional.
+# Relative paths are resolved against this file's directory.
+
+jobsDir: ./jobs              # where *.yaml job files live
+dataDir: ./.cron-agents      # SQLite history goes to <dataDir>/history.db
+# dbPath: ./history.db       # or set the database file directly
+timezone: UTC                # default for cron schedules without `timezone`
+
+llm:
+  # Used by llm steps that do not set `provider`. "mock" never calls the network.
+  defaultProvider: mock
+  # forceProvider: mock      # route every llm step to one provider (also: --mock-llm, CRON_AGENTS_LLM_PROVIDER)
+  providers:
+    # Built in: mock, openai (OPENAI_API_KEY), anthropic (ANTHROPIC_API_KEY).
+    openai:
+      type: openai
+      baseUrl: https://api.openai.com/v1
+      apiKeyEnv: OPENAI_API_KEY
+    anthropic:
+      type: anthropic
+      apiKeyEnv: ANTHROPIC_API_KEY
+    # Any OpenAI-compatible server works, e.g. a local model server:
+    local:
+      type: openai
+      baseUrl: http://127.0.0.1:11434/v1
+      apiKeyEnv: null        # no key needed
+      defaultModel: llama3.2
+  # Optional pricing table used to estimate cost from token usage.
+  # Prices change: these are YOUR numbers, not defaults shipped by cron-agents.
+  # `source` and `as_of` are required so stale entries are easy to spot.
+  # A run's cost stays "unknown" when there is no matching entry.
+  pricing: []
+  #  - provider: openai
+  #    model: some-model
+  #    inputPerMTok: 0.0       # USD per 1M input tokens  [fill in from the provider's pricing page]
+  #    outputPerMTok: 0.0      # USD per 1M output tokens
+  #    source: https://example.com/pricing
+  #    as_of: 2026-12-01
+
+web:
+  host: 127.0.0.1            # non-loopback binds require web.auth
+  port: 8787
+  # auth:
+  #   username: admin
+  #   passwordEnv: CRON_AGENTS_PASSWORD   # name of the env var holding the password
+  # allowedHosts: [cron.example.internal] # extra Host headers accepted (reverse proxy)
+
+# Shell steps are OFF by default. Enabling them lets job files run the listed
+# executables (exact match, no shell). Read SECURITY.md first.
+shell:
+  enabled: false
+  allow: []                  # e.g. [df, /usr/bin/uptime]
+
+# Needed only for notify steps with channel: email (and `npm install nodemailer`).
+# smtp:
+#   host: smtp.example.com
+#   port: 587
+#   secure: false
+#   user: alerts@example.com
+#   passwordEnv: SMTP_PASSWORD
+#   from: "cron-agents <alerts@example.com>"
+
+history:
+  keep: 200                  # runs kept per job

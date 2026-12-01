@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report! Please remove API keys, webhook URLs and other secrets from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: Minimal job file
+      description: The smallest job YAML that reproduces the problem (use the mock provider if you can).
+      render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / output
+      description: Output of `cron-agents run <job>` or `cron-agents history <job> --run <id>`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: cron-agents version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Node.js version and OS
+      placeholder: "Node 22.12, Ubuntu 24.04"
+    validations:
+      required: true

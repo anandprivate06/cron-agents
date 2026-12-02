@@ -30,9 +30,9 @@ to re-run it. Workflow platforms solve this but are heavy to host. cron-agents s
 Requires Node.js 20 or newer.
 
 ```bash
-npm install -g cron-agents        # package name availability: [to verify before publishing]
+npm install -g github:anandprivate06/cron-agents   # not yet on npm; builds on install
 # or run from a clone:
-git clone <this repo> && cd cron-agents && npm install && npm run build && npm link
+git clone https://github.com/anandprivate06/cron-agents.git && cd cron-agents && npm install && npm run build && npm link
 ```
 
 `better-sqlite3` ships prebuilt binaries for common platforms; elsewhere it needs a C++ toolchain to build.

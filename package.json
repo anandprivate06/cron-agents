@@ -54,7 +54,8 @@
     "lint": "eslint .",
     "test": "node scripts/run-tests.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "prepublishOnly": "npm run check"
+    "prepublishOnly": "npm run check",
+    "prepare": "npm run build"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
